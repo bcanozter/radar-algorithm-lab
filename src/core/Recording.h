@@ -9,6 +9,7 @@
 
 #include <vector>
 
+#include "DataParser.h"
 #include "TlvTypes.h"
 
 class Recording : public QObject {
@@ -27,6 +28,7 @@ public:
   qint64 bytesWritten() const { return file_.pos(); }
 
   // replay
+  void setFirmware(Firmware firmware) { firmware_ = firmware; }
   bool load(const QString &path, QString &errorMessage);
   void unload();
   void play();
@@ -63,6 +65,7 @@ private:
   QElapsedTimer clock_;
 
   // replay
+  Firmware firmware_ = Firmware::OutOfBox;
   std::vector<RecordedFrame> frames_;
   QStringList cfgLines_;
   QTimer timer_;

@@ -1,5 +1,6 @@
 #include "ConfigPanel.h"
 
+#include <QComboBox>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -19,6 +20,11 @@ ConfigPanel::ConfigPanel(QWidget *parent) : QWidget(parent) {
   sendConfigButton_ = new QPushButton(tr("Send to Device"), this);
   startSensorButton_ = new QPushButton(tr("Start Sensor"), this);
   stopSensorButton_ = new QPushButton(tr("Stop Sensor"), this);
+  firmwareCombo_ = new QComboBox(this);
+  firmwareCombo_->addItem(tr("Out-of-Box"),
+                          QVariant::fromValue(Firmware::OutOfBox));
+  firmwareCombo_->addItem(tr("Vital Signs"),
+                          QVariant::fromValue(Firmware::VitalSigns));
 
   connect(loadConfigButton_, &QPushButton::clicked, this,
           &ConfigPanel::handleLoadConfig_);
@@ -28,8 +34,12 @@ ConfigPanel::ConfigPanel(QWidget *parent) : QWidget(parent) {
           &ConfigPanel::handleStartSensor_);
   connect(stopSensorButton_, &QPushButton::clicked, this,
           &ConfigPanel::handleStopSensor_);
+  connect(firmwareCombo_, &QComboBox::currentIndexChanged, this, [this] {
+    emit firmwareChanged(firmwareCombo_->currentData().value<Firmware>());
+  });
 
   auto *buttonRow = new QHBoxLayout;
+  buttonRow->addWidget(firmwareCombo_);
   buttonRow->addWidget(loadConfigButton_);
   buttonRow->addWidget(sendConfigButton_);
   buttonRow->addStretch();

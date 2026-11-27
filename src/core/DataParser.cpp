@@ -20,7 +20,7 @@ size_t findMmwaveMagicWord(const uint8_t *data, size_t len) {
 }
 
 bool DataParser::decodeFrame(const uint8_t *data, uint32_t len,
-                             Frame &outFrame) {
+                             Frame &outFrame) const {
   MmwDemo_output_message_header header;
   std::memcpy(&header, data, sizeof(MmwDemo_output_message_header));
   outFrame.header = header;
@@ -57,6 +57,13 @@ bool DataParser::decodeFrame(const uint8_t *data, uint32_t len,
       break;
     }
     case MmwDemo_output_message_type::MMWDEMO_OUTPUT_MSG_RANGE_PROFILE: {
+      if (firmware_ == Firmware::VitalSigns) {
+        const size_t n = tlv.length / sizeof(cmplx16ReIm_t);
+        outFrame.rangeProfileCplx.resize(n);
+        std::memcpy(outFrame.rangeProfileCplx.data(), payload,
+                    n * sizeof(cmplx16ReIm_t));
+        break;
+      }
       const size_t n = tlv.length / sizeof(uint16_t);
       outFrame.rangeProfile.resize(n);
       std::memcpy(outFrame.rangeProfile.data(), payload, n * sizeof(uint16_t));
@@ -77,6 +84,13 @@ bool DataParser::decodeFrame(const uint8_t *data, uint32_t len,
       break;
     }
     case MmwDemo_output_message_type::MMWDEMO_OUTPUT_MSG_STATS: {
+      if (firmware_ == Firmware::VitalSigns) {
+        if (tlv.length >= sizeof(VitalSignsDemo_OutputStats)) {
+          std::memcpy(&outFrame.vitalSignsStats, payload,
+                      sizeof(VitalSignsDemo_OutputStats));
+        }
+        break;
+      }
       if (tlv.length >= sizeof(MmwDemo_output_message_stats)) {
         std::memcpy(&outFrame.stats, payload,
                     sizeof(MmwDemo_output_message_stats));

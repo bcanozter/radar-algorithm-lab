@@ -3,6 +3,9 @@
 #include <QStringList>
 #include <QWidget>
 
+#include "../core/DataParser.h"
+
+class QComboBox;
 class QPlainTextEdit;
 class QLabel;
 class QPushButton;
@@ -19,6 +22,7 @@ signals:
   void sendConfigRequested(const QStringList& lines);
   void startSensorRequested();
   void stopSensorRequested();
+  void firmwareChanged(Firmware firmware);
 private slots:
   void handleLoadConfig_();
   void handleSendConfig_();
@@ -32,5 +36,6 @@ private:
   QPushButton *sendConfigButton_;
   QPushButton *startSensorButton_;
   QPushButton *stopSensorButton_;
+  QComboBox *firmwareCombo_;
   QString lastDir_;
 };

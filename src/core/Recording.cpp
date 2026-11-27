@@ -66,6 +66,7 @@ bool Recording::load(const QString &path, QString &errorMessage) {
   QDataStream in(&file);
 
   DataParser parser;
+  parser.setFirmware(firmware_);
   while (!in.atEnd()) {
     qint64 timestampUs = 0;
     quint32 size = 0;

@@ -87,6 +87,51 @@ struct MmwDemo_output_message_temperature_stats {
   RfTempData temperatureReport;
 };
 
+// Vital Signs firmware mmw_output.h
+typedef struct VitalSignsDemo_OutputStats_t
+{
+    uint16_t rangeBinIndexMax;     // 1
+    uint16_t rangeBinIndexPhase;   // 1
+    float maxVal;                  //2
+    uint32_t processingCyclesOut;  //3
+    uint16_t rangeBinStartIndex;   //4
+    uint16_t rangeBinEndIndex;     //4
+    float unwrapPhasePeak_mm;           // 5
+    float outputFilterBreathOut;        // 6
+    float outputFilterHeartOut;         // 7
+    float heartRateEst_FFT;             // 8
+    float heartRateEst_FFT_4Hz;         // 9
+    float heartRateEst_xCorr;           // 10
+    float heartRateEst_peakCount_filtered;  // 11
+    float breathingRateEst_FFT;          // 12
+    float breathingRateEst_xCorr;        // 13
+    float breathingRateEst_peakCount;    // 14
+    float confidenceMetricBreathOut;        // 15
+    float confidenceMetricBreathOut_xCorr;  // 16
+    float confidenceMetricHeartOut;         // 17
+    float confidenceMetricHeartOut_4Hz;     // 18
+    float confidenceMetricHeartOut_xCorr;   // 19
+    float sumEnergyBreathWfm;               // 20
+    float sumEnergyHeartWfm;                // 21
+    float motionDetectedFlag;               // 22
+    float breathingRateEst_harmonicEnergy;  // 23
+    float heartRateEst_harmonicEnergy;      // 24
+    float reserved7;  //25
+    float reserved8;  //26
+    float reserved9;  //27
+    float reserved10;  //28
+    float reserved11;  //29
+    float reserved12;  //30
+    float reserved13;  //31
+    float reserved14;  //32
+} VitalSignsDemo_OutputStats;
+
+typedef struct
+{
+    int16_t real;
+    int16_t imag;
+} cmplx16ReIm_t;
+
 #pragma pack(pop)
 
 struct Frame {
@@ -98,6 +143,9 @@ struct Frame {
   std::vector<uint16_t> rangeDopplerHeatMap;
   MmwDemo_output_message_stats stats{};
   MmwDemo_output_message_temperature_stats temperatureStats{};
+
+  VitalSignsDemo_OutputStats vitalSignsStats{};
+  std::vector<cmplx16ReIm_t> rangeProfileCplx;
 
   std::vector<uint8_t> rawBytes;
 };

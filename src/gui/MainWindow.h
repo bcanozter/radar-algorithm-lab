@@ -4,16 +4,20 @@
 #include "../core/DataParser.h"
 #include "../core/DataPort.h"
 #include "../core/Recording.h"
+#include "../core/VitalSignsData.h"
 #include <QMainWindow>
 #include <QTimer>
 
 class QLabel;
+class QLCDNumber;
 class ConfigPanel;
 class LogView;
 class RangeProfileChart;
 class ScatterPlot2D;
 class DeviceStatsPanel;
 class RangeDopplerHeatmap;
+class WaveformChart;
+class VitalSignsRangeProfileChart;
 
 class MainWindow : public QMainWindow {
   Q_OBJECT
@@ -42,6 +46,11 @@ private:
   ScatterPlot2D *scatterPlot2D_;
   DeviceStatsPanel *deviceStatsPanel_;
   RangeDopplerHeatmap *rangeDopplerHeatmap_;
+  WaveformChart *BreathingWfmPlot_;
+  WaveformChart *heartWfmPlot_;
+  VitalSignsRangeProfileChart *plot_RangeProfile_;
+  QLCDNumber *lcdNumber_Breathingrate_;
+  QLCDNumber *lcdNumber_HeartRate_;
 
   QAction *connectAction_;
   QAction *disconnectAction_;
@@ -53,6 +62,8 @@ private:
   ConfigPort configPort_;
   DataPort dataPort_;
   Recording recording_;
+  VitalSignsData vitalSignsData_;
+  Firmware firmware_ = Firmware::OutOfBox;
 
   QString currentConfigPortAddr;
   QString currentDataPortAddr;

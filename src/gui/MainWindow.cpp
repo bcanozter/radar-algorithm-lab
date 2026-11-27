@@ -6,9 +6,11 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLabel>
+#include <QLCDNumber>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QToolBar>
+#include <QVBoxLayout>
 
 #include <bitset>
 
@@ -22,6 +24,8 @@
 #include "RangeProfileChart.h"
 #include "ReplayBar.h"
 #include "ScatterPlot2D.h"
+#include "VitalSignsRangeProfileChart.h"
+#include "WaveformChart.h"
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   setWindowTitle(tr("Radar Algorithm Lab"));
@@ -34,6 +38,27 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   scatterPlot2D_ = new ScatterPlot2D(this);
   deviceStatsPanel_ = new DeviceStatsPanel(this);
   rangeDopplerHeatmap_ = new RangeDopplerHeatmap(this);
+  BreathingWfmPlot_ = new WaveformChart(tr("Breathing Waveform"),
+                                        tr("Phase (radians)"), this);
+  heartWfmPlot_ = new WaveformChart(tr("Heart Waveform"),
+                                    tr("Phase (Radians)"), this);
+  plot_RangeProfile_ = new VitalSignsRangeProfileChart(this);
+
+  lcdNumber_Breathingrate_ = new QLCDNumber(3, this);
+  lcdNumber_Breathingrate_->setSegmentStyle(QLCDNumber::Flat);
+  lcdNumber_Breathingrate_->setAutoFillBackground(true);
+  lcdNumber_Breathingrate_->setMinimumHeight(60);
+  QPalette lcdpaletteBreathing = lcdNumber_Breathingrate_->palette();
+  lcdpaletteBreathing.setColor(QPalette::WindowText, Qt::black);
+  lcdNumber_Breathingrate_->setPalette(lcdpaletteBreathing);
+
+  lcdNumber_HeartRate_ = new QLCDNumber(3, this);
+  lcdNumber_HeartRate_->setSegmentStyle(QLCDNumber::Flat);
+  lcdNumber_HeartRate_->setAutoFillBackground(true);
+  lcdNumber_HeartRate_->setMinimumHeight(60);
+  QPalette lcdpaletteHeartRate = lcdNumber_HeartRate_->palette();
+  lcdpaletteHeartRate.setColor(QPalette::WindowText, Qt::black);
+  lcdNumber_HeartRate_->setPalette(lcdpaletteHeartRate);
   // test
   // const auto ports = getAvailablePorts();
 
@@ -59,9 +84,29 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   plotsSplitter->setStretchFactor(1, 1);
   plotsSplitter->setSizes({600, 180});
 
+  auto *ratesLayout = new QHBoxLayout;
+  ratesLayout->addWidget(new QLabel(tr("Breathing Rate"), this));
+  ratesLayout->addWidget(lcdNumber_Breathingrate_, 1);
+  ratesLayout->addWidget(new QLabel(tr("Heart Rate"), this));
+  ratesLayout->addWidget(lcdNumber_HeartRate_, 1);
+
+  auto *waveformSplitter = new QSplitter(Qt::Horizontal, this);
+  waveformSplitter->addWidget(BreathingWfmPlot_);
+  waveformSplitter->addWidget(heartWfmPlot_);
+
+  auto *vitalsSplitter = new QSplitter(Qt::Vertical, this);
+  vitalsSplitter->addWidget(waveformSplitter);
+  vitalsSplitter->addWidget(plot_RangeProfile_);
+
+  auto *vitalsWidget = new QWidget(this);
+  auto *vitalsLayout = new QVBoxLayout(vitalsWidget);
+  vitalsLayout->addLayout(ratesLayout);
+  vitalsLayout->addWidget(vitalsSplitter, 1);
+
   auto *tabs = new QTabWidget(this);
   tabs->addTab(configSplitter, tr("Config"));
-  tabs->addTab(plotsSplitter, tr("Plots"));
+  tabs->addTab(plotsSplitter, tr("OOB"));
+  tabs->addTab(vitalsWidget, tr("Vitals"));
   setCentralWidget(tabs);
 
   connectAction_ = new QAction(tr("Connect"), this);
@@ -104,6 +149,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
           &MainWindow::onStartSensorRequested);
   connect(configPanel_, &ConfigPanel::stopSensorRequested, this,
           &MainWindow::onStopSensorRequested);
+  connect(configPanel_, &ConfigPanel::firmwareChanged, this,
+          [this](Firmware firmware) {
+            firmware_ = firmware;
+            dataPort_.setFirmware(firmware);
+            recording_.setFirmware(firmware);
+          });
 
   // incoming data
 
@@ -261,9 +312,39 @@ void MainWindow::onStopSensorRequested() {
 }
 
 void MainWindow::handleIncomingFrame(const Frame &frame) {
-  rangeProfileChart_->updateProfile(frame.rangeProfile);
-  scatterPlot2D_->updatePoints(frame.points);
-  deviceStatsPanel_->updateFrame(frame);
+  if (firmware_ == Firmware::OutOfBox) {
+    rangeProfileChart_->updateProfile(frame.rangeProfile);
+    scatterPlot2D_->updatePoints(frame.points);
+    deviceStatsPanel_->updateFrame(frame);
+  }
+  if (firmware_ == Firmware::VitalSigns) {
+    vitalSignsData_.update(frame.vitalSignsStats, frame.rangeProfileCplx);
+
+    QPalette lcdpaletteBreathing = lcdNumber_Breathingrate_->palette();
+    lcdpaletteBreathing.setColor(QPalette::Window,
+                                 vitalSignsData_.flag_Breathing ? Qt::white
+                                                                    : Qt::red);
+    lcdNumber_Breathingrate_->setPalette(lcdpaletteBreathing);
+    lcdNumber_Breathingrate_->display(
+        QString::number(vitalSignsData_.BreathingRate_Out, 'f', 0));
+
+    QPalette lcdpaletteHeartRate = lcdNumber_HeartRate_->palette();
+    lcdpaletteHeartRate.setColor(QPalette::Window,
+                                 vitalSignsData_.flag_HeartRate ? Qt::white
+                                                                    : Qt::red);
+    lcdNumber_HeartRate_->setPalette(lcdpaletteHeartRate);
+    lcdNumber_HeartRate_->display(
+        QString::number(vitalSignsData_.heartRate_Out, 'f', 0));
+
+    BreathingWfmPlot_->appendSample(
+        frame.vitalSignsStats.outputFilterBreathOut);
+    heartWfmPlot_->appendSample(
+        vitalSignsData_.flag_HeartRate
+            ? frame.vitalSignsStats.outputFilterHeartOut
+            : 0.0f);
+    plot_RangeProfile_->updateRangeProfile(frame.rangeProfileCplx,
+                                           frame.vitalSignsStats);
+  }
 }
 
 // mmwave sdk user guide explains these .cfg parameters
@@ -299,6 +380,12 @@ void MainWindow::updateRadarConfigFromCfg_(const QStringList &lines) {
       scatterPlot2D_->setMaxRange(maxRange);
       rangeDopplerHeatmap_->setMaxRange(maxRange);
       rangeDopplerHeatmap_->setRangeBins(numAdcSamples);
+
+      int rangeFFTsize = 1;
+      while (rangeFFTsize < numAdcSamples) {
+        rangeFFTsize <<= 1;
+      }
+      plot_RangeProfile_->setRangeBinSize(maxRange / rangeFFTsize);
 
       startFreqGhz = tokens[2].toDouble();
       idleTimeUs = tokens[3].toDouble();

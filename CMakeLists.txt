@@ -29,6 +29,8 @@ qt_add_executable(radar_algorithm_lab
     src/core/utils.h
     src/core/RangeDoppler.cpp
     src/core/RangeDoppler.h
+    src/core/VitalSignsData.cpp
+    src/core/VitalSignsData.h
 
     # gui
     src/gui/main.cpp
@@ -50,6 +52,10 @@ qt_add_executable(radar_algorithm_lab
     src/gui/ReplayBar.h
     src/gui/RangeDopplerHeatmap.cpp
     src/gui/RangeDopplerHeatmap.h
+    src/gui/WaveformChart.cpp
+    src/gui/WaveformChart.h
+    src/gui/VitalSignsRangeProfileChart.cpp
+    src/gui/VitalSignsRangeProfileChart.h
 )
 
 target_link_libraries(radar_algorithm_lab PRIVATE Qt6::Core Qt6::Widgets Qt6::SerialPort Qt6::Charts)

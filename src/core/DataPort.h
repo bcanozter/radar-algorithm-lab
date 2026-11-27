@@ -14,6 +14,7 @@ public:
   bool connectPort(const QString &systemLocation, qint32 baudRate,
                    QString &errorMessage);
   void disconnectPort();
+  void setFirmware(Firmware firmware) { parser_.setFirmware(firmware); }
   bool isConnected() const { return port_.isOpen(); }
 
 signals:
