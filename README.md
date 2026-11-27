@@ -1,9 +1,17 @@
 # radar-algorithm-lab
 
 
-| Config | Plots |
-| :---: | :---: |
-| ![Config](/docs/config.png) | ![Plots](/docs/plots.png) |
+| Config
+| :---:
+| ![Config](/docs/config.png) 
+
+| OOB
+| :---:
+| ![OOB](/docs/plots.png) 
+
+| Vitals
+| :---:
+| ![Vitals](/docs/vitals.png) 
 
 
 ## Build and run
